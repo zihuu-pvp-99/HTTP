@@ -223,8 +223,6 @@ class MitmProxy(
         else -> "Status"
     }
 
-    // ---- logging (same as python) ----
-
     private fun logRequest(
         method: String, url: String,
         headers: List<Pair<String, String>>, body: ByteArray
