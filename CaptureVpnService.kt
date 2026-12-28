@@ -2,6 +2,7 @@ package com.sable.ffcapture
 
 import android.app.*
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -29,7 +30,16 @@ class CaptureVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (isRunning) return START_NOT_STICKY
         isRunning = true
-        startForeground(NOTIF_ID, buildNotification())
+
+        val notif = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(
+                NOTIF_ID, notif,
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+            )
+        } else {
+            startForeground(NOTIF_ID, notif)
+        }
 
         // 1) CA setup
         val (p12File, _) = CertManager.ensureCa(this)
@@ -41,9 +51,9 @@ class CaptureVpnService : VpnService() {
         val binFile = extractTun2socks()
 
         // 4) VPN TUN
-        val builder = Builder()
+        val builder = VpnService.Builder()
             .setSession("SableFFCapture")
-            .addAddress("10.0.0.2", 32)
+            .addAddress("10.0.0.2", 24)
             .addRoute("0.0.0.0", 0)
             .addDnsServer("10.0.0.1")
             .setBlocking(false)
@@ -58,13 +68,9 @@ class CaptureVpnService : VpnService() {
         tun2socks = try {
             ProcessBuilder(
                 binFile.absolutePath,
-                "-device", "tun0",
-                "-proxyType", "http",
-                "-proxyServer", "127.0.0.1:$PROXY_PORT",
-                "-tunFd", tunFd.toString(),
-                "-tunAddr", "10.0.0.2",
-                "-tunGw", "10.0.0.1",
-                "-tunMask", "255.255.255.0"
+                "-device", "fd://$tunFd",
+                "-proxy", "http://127.0.0.1:$PROXY_PORT",
+                "-loglevel", "info"
             ).redirectErrorStream(true).start()
         } catch (e: Exception) {
             e.printStackTrace()
