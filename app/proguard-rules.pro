@@ -1,1 +1,3 @@
 -keep class com.sable.ffcapture.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
