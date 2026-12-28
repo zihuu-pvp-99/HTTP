@@ -8,7 +8,7 @@ import java.util.Locale
 
 data class CapturedEntry(
     val timestamp: String,
-    val type: String,        // REQUEST / RESPONSE
+    val type: String,
     val method: String,
     val url: String,
     val headers: List<Pair<String, String>>,
